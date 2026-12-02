@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('mo')}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -322,6 +323,31 @@ input[type=range].sl::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
 .ngi button{height:50px;border:0;background:none;font-size:22px;color:var(--hot);font-weight:700;cursor:pointer}
 .ngi input{border:0;background:none;text-align:center;font:800 20px var(--num);color:var(--tx);outline:0;min-width:0;width:100%}
 
+</style>
+<style id="mo-css">
+/* ===== MOTION LAYER (demo) ===== */
+html{--sp-sw:cubic-bezier(.34,1.8,.5,1);--sp-sw-d:0.788s;--sp-press:cubic-bezier(.3,1.9,.5,1);--sp-press-d:0.716s;--sp-open:cubic-bezier(.2,1.25,.3,1);--sp-open-d:0.416s;--sp-close:cubic-bezier(.4,0,.2,1);--sp-close-d:0.332s;}
+@supports (transition-timing-function:linear(0,1)){html{--sp-sw:linear(0, 0.0527, 0.1895, 0.378, 0.5876, 0.7924, 0.9728, 1.1159, 1.2156, 1.2714, 1.2873, 1.2707, 1.2303, 1.1756, 1.1153, 1.0567, 1.0053, 0.9648, 0.9369, 0.9215, 0.9175, 0.9227, 0.9346, 0.9504, 0.9678, 0.9846, 0.9992, 1.0106, 1.0185, 1.0227, 1.0237, 1.0221, 1.0186, 1.014, 1.009, 1.0042, 1, 0.9968, 0.9946, 0.9934, 0.9932, 0.9937, 0.9947, 0.9961, 1);--sp-press:linear(0, 0.072, 0.2556, 0.4999, 0.7572, 0.9891, 1.1693, 1.2848, 1.3345, 1.3267, 1.2755, 1.1981, 1.111, 1.0286, 0.9611, 0.9145, 0.8903, 0.8869, 0.8998, 0.9236, 0.9525, 0.9813, 1.0061, 1.0244, 1.0351, 1.0385, 1.0358, 1.0288, 1.0194, 1.0095, 1.0006, 0.9936, 0.9891, 0.9871, 0.9874, 0.9893, 0.9923, 0.9957, 0.9988, 1.0015, 1.0033, 1.0042, 1.0044, 1.0039, 1);--sp-open:linear(0, 0.0125, 0.0462, 0.0963, 0.1584, 0.2285, 0.3035, 0.3806, 0.4575, 0.5325, 0.604, 0.6711, 0.733, 0.7892, 0.8394, 0.8838, 0.9222, 0.955, 0.9825, 1.005, 1.023, 1.037, 1.0473, 1.0545, 1.0589, 1.0611, 1.0614, 1.0601, 1.0577, 1.0543, 1.0503, 1.0458, 1.0412, 1.0364, 1.0317, 1.0272, 1.0229, 1.0189, 1.0152, 1.0119, 1.0089, 1.0063, 1.004, 1.0021, 1);--sp-close:linear(0, 0.0151, 0.0536, 0.1071, 0.1696, 0.2363, 0.3042, 0.3709, 0.4349, 0.4953, 0.5513, 0.6028, 0.6497, 0.6921, 0.7301, 0.7641, 0.7943, 0.821, 0.8445, 0.8653, 0.8834, 0.8992, 0.9131, 0.9251, 0.9355, 0.9446, 0.9524, 0.9592, 0.965, 0.9701, 0.9744, 0.9781, 0.9813, 0.984, 0.9864, 0.9884, 0.9901, 0.9916, 0.9928, 0.9939, 0.9948, 0.9956, 0.9963, 0.9968, 1);}}
+
+/* ① 弾性スイッチ */
+html.mo .sw{transition:background .2s}
+html.mo .sw::after{transition:left var(--sp-sw-d) var(--sp-sw),background .2s}
+html.mo .gd-seg{overflow:hidden}
+html.mo .gd-pill{transition:transform var(--sp-sw-d) var(--sp-sw),background .22s}
+html.mo #place{position:relative;overflow:hidden}
+html.mo #place button{position:relative;z-index:1}
+html.mo #place button.on{background:transparent;border-color:transparent}
+.mo-pill{display:none;position:absolute;left:0;top:0;z-index:0;border-radius:16px;background:var(--tx);pointer-events:none}
+html.mo .mo-pill{display:block;transition:transform var(--sp-sw-d) var(--sp-sw),width var(--sp-sw-d) var(--sp-sw)}
+.mo-ind{display:none;position:absolute;top:0;left:0;width:22px;height:3px;border-radius:2px;background:var(--hot);pointer-events:none}
+html.mo .mo-ind{display:block;transition:transform var(--sp-sw-d) var(--sp-sw)}
+html.mo .nav button.on::before{display:none}
+/* ③ シート：遅延なしでバネ（開く＝少し行き過ぎ／閉じる＝行き過ぎなし） */
+html.mo .sheet{transition:transform var(--sp-close-d) var(--sp-close);box-shadow:0 160px 0 0 var(--bg)}
+html.mo .sheet.on{transition:transform var(--sp-open-d) var(--sp-open)}
+
+/* ===== v3: UI-level motion ===== */
+.mo-delta{position:absolute;right:10px;top:-4px;font:800 12px var(--num,system-ui);color:var(--bad,#c0392b);pointer-events:none;z-index:3}
 </style>
 </head>
 <body data-tab="stock">
@@ -1339,6 +1365,239 @@ document.getElementById('n-date').value = new Date().toISOString().split('T')[0]
 updateNStatus();
 renderR();
 loadStock();
+</script>
+<script>
+/* demo: sliding pills for the scene selector (HOME/CARRY/CAFE/BUY) and the bottom nav indicator */
+(function(){
+  var seg=document.getElementById('place'), nav=document.getElementById('nav');
+  var pill=document.createElement('i'); pill.className='mo-pill'; seg.insertBefore(pill,seg.firstChild);
+  var ind=document.createElement('i'); ind.className='mo-ind'; nav.appendChild(ind);
+  function place(instant){
+    var b=seg.querySelector('button.on'); if(!b||!b.offsetWidth) return;
+    if(instant) pill.style.transition='none';
+    pill.style.width=b.offsetWidth+'px'; pill.style.height=b.offsetHeight+'px';
+    pill.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)';
+    if(instant){ void pill.offsetWidth; pill.style.transition=''; }
+  }
+  function navInd(instant){
+    var b=nav.querySelector('button.on'); if(!b||!b.offsetWidth) return;
+    if(instant) ind.style.transition='none';
+    ind.style.transform='translateX('+(b.offsetLeft+b.offsetWidth/2-11)+'px)';
+    if(instant){ void ind.offsetWidth; ind.style.transition=''; }
+  }
+  seg.addEventListener('click',function(){ requestAnimationFrame(function(){place()}) });
+  nav.addEventListener('click',function(){ requestAnimationFrame(function(){navInd()}) });
+  var _go=window.go;
+  window.go=function(t){ var r=_go.apply(this,arguments); requestAnimationFrame(function(){ navInd(); place(true); }); return r; };
+  window.addEventListener('resize',function(){ navInd(true); place(true); });
+  requestAnimationFrame(function(){ navInd(true); place(true); });
+  setTimeout(function(){ navInd(true); place(true); },300);
+})();
+</script><script>
+/* ② 押し込み：面積保存 Sx·Sy=1。押している時間が短くても必ず見える（最短保持 HOLD ms）。離すとバネで戻る */
+(function(){
+  var SUP=window.CSS&&CSS.supports&&CSS.supports('transition-timing-function','linear(0,1)');
+  var EASE_REL=SUP?'linear(0, 0.072, 0.2556, 0.4999, 0.7572, 0.9891, 1.1693, 1.2848, 1.3345, 1.3267, 1.2755, 1.1981, 1.111, 1.0286, 0.9611, 0.9145, 0.8903, 0.8869, 0.8998, 0.9236, 0.9525, 0.9813, 1.0061, 1.0244, 1.0351, 1.0385, 1.0358, 1.0288, 1.0194, 1.0095, 1.0006, 0.9936, 0.9891, 0.9871, 0.9874, 0.9893, 0.9923, 0.9957, 0.9988, 1.0015, 1.0033, 1.0042, 1.0044, 1.0039, 1)':'cubic-bezier(.3,1.9,.5,1)', REL_D=716;
+  var EASE_DN='cubic-bezier(.2,.8,.2,1)', DN_D=100, HOLD=130;
+  var TABLE=[[".use", 0.92], [".bt", 0.92], [".sc", 0.97], [".fab", 0.86], [".nav button", 0.88], [".stp button", 0.82], [".quick button", 0.88], [".bigin button", 0.9], [".gd-chip", 0.88], [".gd-seg button", 0.94], [".seg button", 0.92], [".chips button", 0.88], [".mini", 0.86], [".top", 0.9], [".star", 0.8], [".ghost", 0.92], [".sh-x", 0.84], [".pacts button", 0.9], [".nb button", 0.9], [".gr .ctl button", 0.86], [".rchip button", 0.9], [".dn .a button", 0.9], [".gd-rbtn", 0.86], [".gd-rchip", 0.9], [".empty button", 0.92], [".ngi button", 0.9], [".bar button", 0.9], [".del", 0.86]];
+  var SEL=TABLE.map(function(t){return t[0]}).join(',');
+  var live=new WeakMap(), pressed=[];
+  function depth(el){ for(var i=0;i<TABLE.length;i++){ if(el.matches(TABLE[i][0])) return TABLE[i][1]; } return .92; }
+  function sc(el){ var t=getComputedStyle(el).transform; if(!t||t==='none') return [1,1]; var m=new DOMMatrix(t); return [m.a,m.d]; }
+  function down(e){
+    if(!document.documentElement.classList.contains('mo')) return;
+    var el=e.target.closest&&e.target.closest(SEL); if(!el||el.disabled) return;
+    var st=live.get(el), from=sc(el);
+    if(st&&st.anim) st.anim.cancel();
+    var s=depth(el);
+    var a=el.animate([{transform:'scale('+from[0]+','+from[1]+')'},{transform:'scale('+(1/s)+','+s+')'}],{duration:DN_D,easing:EASE_DN,fill:'forwards'});
+    live.set(el,{anim:a,t0:performance.now()});
+    if(pressed.indexOf(el)<0) pressed.push(el);
+  }
+  function release(el){
+    var st=live.get(el); if(!st) return;
+    var from=sc(el);
+    if(st.anim) st.anim.cancel();
+    st.anim=el.animate([{transform:'scale('+from[0]+','+from[1]+')'},{transform:'scale(1,1)'}],{duration:REL_D,easing:EASE_REL});
+  }
+  function up(){
+    var list=pressed.slice(); pressed.length=0;
+    list.forEach(function(el){
+      var st=live.get(el); if(!st) return;
+      var wait=Math.max(0,HOLD-(performance.now()-st.t0));
+      setTimeout(function(){release(el)},wait);
+    });
+  }
+  document.addEventListener('pointerdown',down,true);
+  document.addEventListener('pointerup',up,true);
+  document.addEventListener('pointercancel',up,true);
+  document.addEventListener('dragstart',up,true);
+})();
+</script><script>
+/* ===== MOTION v3 common ===== */
+window.MO=(function(){
+  var SUP=window.CSS&&CSS.supports&&CSS.supports('transition-timing-function','linear(0,1)');
+  var E={sw:SUP?'linear(0, 0.0527, 0.1895, 0.378, 0.5876, 0.7924, 0.9728, 1.1159, 1.2156, 1.2714, 1.2873, 1.2707, 1.2303, 1.1756, 1.1153, 1.0567, 1.0053, 0.9648, 0.9369, 0.9215, 0.9175, 0.9227, 0.9346, 0.9504, 0.9678, 0.9846, 0.9992, 1.0106, 1.0185, 1.0227, 1.0237, 1.0221, 1.0186, 1.014, 1.009, 1.0042, 1, 0.9968, 0.9946, 0.9934, 0.9932, 0.9937, 0.9947, 0.9961, 1)':'cubic-bezier(.34,1.8,.5,1)',open:SUP?'linear(0, 0.0125, 0.0462, 0.0963, 0.1584, 0.2285, 0.3035, 0.3806, 0.4575, 0.5325, 0.604, 0.6711, 0.733, 0.7892, 0.8394, 0.8838, 0.9222, 0.955, 0.9825, 1.005, 1.023, 1.037, 1.0473, 1.0545, 1.0589, 1.0611, 1.0614, 1.0601, 1.0577, 1.0543, 1.0503, 1.0458, 1.0412, 1.0364, 1.0317, 1.0272, 1.0229, 1.0189, 1.0152, 1.0119, 1.0089, 1.0063, 1.004, 1.0021, 1)':'cubic-bezier(.2,1.25,.3,1)',
+         close:SUP?'linear(0, 0.0151, 0.0536, 0.1071, 0.1696, 0.2363, 0.3042, 0.3709, 0.4349, 0.4953, 0.5513, 0.6028, 0.6497, 0.6921, 0.7301, 0.7641, 0.7943, 0.821, 0.8445, 0.8653, 0.8834, 0.8992, 0.9131, 0.9251, 0.9355, 0.9446, 0.9524, 0.9592, 0.965, 0.9701, 0.9744, 0.9781, 0.9813, 0.984, 0.9864, 0.9884, 0.9901, 0.9916, 0.9928, 0.9939, 0.9948, 0.9956, 0.9963, 0.9968, 1)':'cubic-bezier(.4,0,.2,1)',press:SUP?'linear(0, 0.072, 0.2556, 0.4999, 0.7572, 0.9891, 1.1693, 1.2848, 1.3345, 1.3267, 1.2755, 1.1981, 1.111, 1.0286, 0.9611, 0.9145, 0.8903, 0.8869, 0.8998, 0.9236, 0.9525, 0.9813, 1.0061, 1.0244, 1.0351, 1.0385, 1.0358, 1.0288, 1.0194, 1.0095, 1.0006, 0.9936, 0.9891, 0.9871, 0.9874, 0.9893, 0.9923, 0.9957, 0.9988, 1.0015, 1.0033, 1.0042, 1.0044, 1.0039, 1)':'cubic-bezier(.3,1.9,.5,1)'};
+  var D={sw:0.788,open:0.416,close:0.332,press:0.716};
+  function on(){return document.documentElement.classList.contains('mo')}
+  function vis(el){return el.getClientRects().length>0}
+  function capture(els){var m=new Map();els.forEach(function(el){if(vis(el))m.set(el,el.getBoundingClientRect())});return m}
+  /* FLIP: 要素を元の位置からバネで新しい位置へ。新規に現れた要素は下からせり上がる */
+  function flip(first,els,ease,dur){
+    els.forEach(function(el){
+      if(!vis(el))return;
+      var f=first.get(el),l=el.getBoundingClientRect();
+      if(!f){
+        el.animate([{opacity:0,transform:'translateY(14px) scale(.96)'},{opacity:1,transform:'none'}],{duration:dur*1000,easing:ease});
+        return;
+      }
+      var dx=f.left-l.left,dy=f.top-l.top;
+      if(Math.abs(dx)<.5&&Math.abs(dy)<.5)return;
+      el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:dur*1000,easing:ease});
+    });
+  }
+  /* 数値用の減衰振動（m=1, k=300, c=23）の解析解 */
+  function springP(t){var k=300,c=23,w=Math.sqrt(k),z=c/(2*w),wd=w*Math.sqrt(1-z*z);
+    return 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t))}
+  function tween(from,to,ms,cb){
+    var t0=performance.now();
+    (function step(){
+      var t=(performance.now()-t0)/1000;
+      if(t*1000>=ms){cb(to,true);return}
+      cb(from+(to-from)*springP(t),false);requestAnimationFrame(step);
+    })();
+  }
+  function enter(els,base){
+    els.forEach(function(el,i){
+      el.animate([{opacity:0,transform:'translateY(24px) scale(.965)'},{opacity:1,transform:'none'}],
+        {duration:(D.open+.15)*1000,easing:E.open,delay:(base||0)+Math.min(i,8)*45,fill:'backwards'});
+    });
+  }
+  return {E:E,D:D,on:on,vis:vis,capture:capture,flip:flip,tween:tween,enter:enter};
+})();
+</script><script>
+(function(){
+  var E=MO.E,D=MO.D;
+  var $=function(id){return document.getElementById(id)};
+  var inGo=false, depth=0;
+  var kids=function(){var p=$('place');return p?[].slice.call(p.parentElement.children):[]};
+
+  /* 画面切替：カードが順にせり上がる */
+  var _go=window.go;
+  window.go=function(t){inGo=true;try{return _go.apply(this,arguments)}finally{inGo=false}};
+
+  /* ① シーン切替／豆選択：レイアウトの増減（ダイヤル・入力欄の出入り）をバネで */
+  function snap(){
+    var m={};[].slice.call(document.querySelectorAll('#bean-picker .bt[data-sb]')).forEach(function(b){
+      var id=b.dataset.sb;if(!id)return;
+      var g=b.querySelector('.bt-g'),i=b.querySelector('.bt-l i');
+      m[id]={g:g?parseFloat(g.textContent):null,w:i?i.getBoundingClientRect().width:0,sel:b.classList.contains('on')};
+    });return m;
+  }
+  function pickerFx(pre){
+    [].slice.call(document.querySelectorAll('#bean-picker .bt[data-sb]')).forEach(function(b){
+      var id=b.dataset.sb;if(!id)return;
+      var p=pre[id],gEl=b.querySelector('.bt-g'),fill=b.querySelector('.bt-l i');
+      var ng=gEl?parseFloat(gEl.textContent):null,nw=fill?fill.getBoundingClientRect().width:0;
+      /* 新しく選ばれた豆：ぽんと浮き、残量の線が伸びる */
+      if(b.classList.contains('on')&&(!p||!p.sel)){
+        b.animate([{transform:'translateY(7px) scale(.9)'},{transform:'none'}],{duration:D.sw*1000,easing:E.sw});
+        if(fill)fill.animate([{width:'0px'},{width:nw+'px'}],{duration:D.sw*1000,easing:E.sw});
+      }
+      /* 記録で残量が減った豆：数字がカウントダウン、線が縮み、タグが沈む。減った量が浮かぶ */
+      if(p&&p.g!=null&&ng!=null&&ng!==p.g){
+        MO.tween(p.g,ng,650,function(v,done){gEl.textContent=(done?ng:Math.round(v))+'g'});
+        if(fill)fill.animate([{width:p.w+'px'},{width:nw+'px'}],{duration:D.sw*1000,easing:E.sw});
+        b.animate([{transform:'translateY(6px) scale(.95)'},{transform:'none'}],{duration:D.sw*1000,easing:E.sw});
+        var dl=document.createElement('span');dl.className='mo-delta';
+        dl.textContent=(ng<p.g?'−':'＋')+(Math.round(Math.abs(p.g-ng)*10)/10)+'g';
+        b.appendChild(dl);
+        dl.animate([{transform:'translateY(6px)',opacity:0},{transform:'translateY(-4px)',opacity:1,offset:.25},{transform:'translateY(-22px)',opacity:0}],
+          {duration:1100,easing:'ease-out'}).onfinish=function(){dl.remove()};
+      }
+    });
+  }
+  function wrap(name){
+    var orig=window[name];
+    window[name]=function(){
+      if(!MO.on()||depth>0||inGo) return orig.apply(this,arguments);
+      depth++;
+      var first=MO.capture(kids()),pre=snap(),r;
+      try{r=orig.apply(this,arguments)}finally{depth--}
+      MO.flip(first,kids(),E.open,D.open);
+      pickerFx(pre);
+      return r;
+    };
+  }
+  wrap('setPlace');wrap('renderPicker');
+
+  /* ② 記録した履歴：新しい行が上から落ちてきて、他の行が押し下げられる */
+  var _lh=window.renderLogHist;
+  window.renderLogHist=async function(){
+    if(!MO.on()) return _lh.apply(this,arguments);
+    var was=inGo,key=function(el){return el.textContent.replace(/\s+/g,' ').trim()};
+    var first=new Map();
+    [].slice.call(document.querySelectorAll('#log-hist .rec')).forEach(function(el){first.set(key(el),el.getBoundingClientRect())});
+    var r=await _lh.apply(this,arguments);
+    var els=[].slice.call(document.querySelectorAll('#log-hist .rec'));
+    if(was||!first.size){MO.enter(els);return r}
+    els.forEach(function(el){
+      var f=first.get(key(el)),l=el.getBoundingClientRect();
+      if(!f){el.animate([{opacity:0,transform:'translateY(-34px) scale(.94)'},{opacity:1,transform:'none'}],{duration:(D.sw+.1)*1000,easing:E.sw});return}
+      var dy=f.top-l.top;
+      if(Math.abs(dy)>.5) el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:D.open*1000,easing:E.open});
+    });
+    return r;
+  };
+
+  /* ③ ストック：カードが順に登場。使った豆は数字と線が減っていく */
+  var pending=0,base=null;
+  function stockFx(prev){
+    var cards=[].slice.call(document.querySelectorAll('#stock-list .sc[data-bean]'));
+    MO.enter(cards);
+    cards.forEach(function(c,i){
+      var id=c.dataset.bean,p=prev[id],b=(typeof stockData!=='undefined')?stockData.filter(function(x){return x.id===id})[0]:null;
+      if(!b||!p||p.g===b.remainGrams)return;
+      var g=c.querySelector('.sc-g'),bar=c.querySelector('.prog i'),node=g&&g.firstChild;
+      var nw=bar?bar.getBoundingClientRect().width:0,total=bar?bar.parentElement.getBoundingClientRect().width:1;
+      var delay=Math.min(i,8)*45+260;
+      if(node&&node.nodeType===3){
+        node.nodeValue=String(p.g);
+        setTimeout(function(){MO.tween(p.g,b.remainGrams,700,function(v,done){node.nodeValue=String(done?b.remainGrams:Math.round(v*10)/10)})},delay);
+      }
+      if(bar)bar.animate([{width:(p.pct*total)+'px'},{width:nw+'px'}],{duration:(D.open+.2)*1000,easing:E.open,delay:delay,fill:'backwards'});
+      c.animate([{transform:'scale(.97)'},{transform:'none'}],{duration:D.sw*1000,easing:E.sw,delay:delay});
+    });
+  }
+  function domSnap(){
+    var m={};
+    [].slice.call(document.querySelectorAll('#stock-list .sc[data-bean]')).forEach(function(c){
+      var g=c.querySelector('.sc-g'),bar=c.querySelector('.prog i');
+      if(!g||!g.firstChild)return;
+      var v=parseFloat(g.firstChild.nodeValue),tw=bar?bar.parentElement.getBoundingClientRect().width:0;
+      m[c.dataset.bean]={g:v,pct:(bar&&tw)?bar.getBoundingClientRect().width/tw:0};
+    });
+    return m;
+  }
+  var _ls=window.loadStock;
+  window.loadStock=async function(){
+    if(pending===0) base=domSnap();   /* いま画面に出ている数字を基準にする（アプリが連続で呼んでも最初の値のまま） */
+    pending++;
+    var r;
+    try{ r=await _ls.apply(this,arguments); } finally { pending--; }
+    if(pending===0&&MO.on()) stockFx(base);
+    return r;
+  };
+
+  /* レシピ：開いた時に順に登場 */
+  var _rr=window.renderR;
+  window.renderR=function(){
+    var was=inGo,r=_rr.apply(this,arguments);
+    if(MO.on()&&was) MO.enter([].slice.call(document.querySelectorAll('#list > *')));
+    return r;
+  };
+})();
 </script>
 </body>
 </html>
