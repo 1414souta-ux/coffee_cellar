@@ -351,6 +351,7 @@ html.mo .sheet.on{transition:transform var(--sp-open-d) var(--sp-open)}
 /* ===== v3: UI-level motion ===== */
 .mo-delta{position:absolute;right:10px;top:-4px;font:800 12px var(--num,system-ui);color:var(--bad,#c0392b);pointer-events:none;z-index:3}
 </style>
+<style id="dial-v2">.gd-dial,.gd-hit.ring,.gd-hit.knob{touch-action:none}</style>
 <style id="coffee-skin">
 /* ===== COFFEE SKIN ===== */
 :root{
@@ -498,7 +499,7 @@ b,strong,h1,h2{font-weight:900}
                 <circle class="gd-kind" cx="160" cy="74" r="5"/>
               </g>
             </svg>
-            <div class="gd-center"><div><div><span class="gd-num" data-r="num">14.0</span><span class="gd-unit">g</span></div><div class="gd-hint">外側をまわす／中央は左右</div></div></div>
+            <div class="gd-center"><div><div><span class="gd-num" data-r="num">14.0</span><span class="gd-unit">g</span></div><div class="gd-hint">円を描くように回す</div></div></div>
             <div class="gd-hit ring" data-r="hitring"></div><div class="gd-hit knob" data-r="hitknob"></div>
           </div>
           <div class="gd-presets" data-r="presets"></div>
@@ -1252,7 +1253,7 @@ $('#sheet').addEventListener('input',e=>{if(e.target.id==='f-gr'){const v=Math.r
   const MIN = 8, MAX = 25, STEP = 0.5, SWEEP = 270, START = -SWEEP / 2;
   const PRESETS = {hot: [8, 13, 14, 20], ice: [15, 16, 18, 20]};
   const ICE_SHARE = 0.5, R_MIN = 12, R_MAX = 18, R_STEP = 0.5, RATIO_PRESETS = [14, 15, 16, 17];
-  const DETENT_PULL = 0.65;
+  const DETENT_PULL = 0;   // v2: つまみは指にぴったり追従（ずれなし）
   const LS = 'bc_gd_v1';
   const C = 160, R_RING = 128, R_TICK_IN = 112, R_TICK_OUT = 120, R_LBL = 145;
   const fmtR = (r) => (Number.isInteger(r) ? r : r.toFixed(1));
@@ -1433,29 +1434,63 @@ $('#sheet').addEventListener('input',e=>{if(e.target.id==='f-gr'){const v=Math.r
     const r = dial.getBoundingClientRect();
     return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI;
   }
-  // 外側の輪＝円周ドラッグ（縦スクロールより優先）／中央のつまみ＝左右スワイプ（縦はページのスクロールに回す）
-  let dragMode = 'ring', lastX = 0;
-  const X_DEG = 0.9;   // 横1pxあたりの回転角
+  // v2: つまみのどこでも円を描けば回る（指に1:1で追従）。中央を縦に払う／上下から中心に向かう動きはページのスクロールに回す
+  const RAD_MIN = 56;
+  let gmode = null, sx = 0, sy = 0, lx = 0, ly = 0, vy = 0, lt = 0, t0 = 0, pid = null, fling = 0;
+  const ctr = () => { const r = dial.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
+  function tapAt(e) {
+    const [cx, cy, R] = ctr(), dist = Math.hypot(e.clientX - cx, e.clientY - cy) / R;
+    if (dist < 0.62 || dist > 1.05) return;
+    const a = ptrAngle(e); if (a < START - 8 || a > START + SWEEP + 8) return;
+    animateTo(snap(toValue(clampA(a))));
+  }
   dial.addEventListener('pointerdown', (e) => {
-    unlockAudio(); clearInterval(anim); dragging = true; dial.classList.add('dragging');
-    dragMode = e.target.closest('.gd-hit.knob') ? 'knob' : 'ring'; lastX = e.clientX;
-    dial.setPointerCapture(e.pointerId); lastPtr = ptrAngle(e); rawAngle = toAngle(value); render();
+    if (pid !== null) return;
+    unlockAudio(); clearInterval(anim); cancelAnimationFrame(fling);
+    pid = e.pointerId; sx = lx = e.clientX; sy = ly = e.clientY; lt = t0 = performance.now(); vy = 0; gmode = null; rawAngle = toAngle(value);
+    try { dial.setPointerCapture(pid); } catch (_) {}
   });
   dial.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    let d;
-    if (dragMode === 'knob') { d = (e.clientX - lastX) * X_DEG; lastX = e.clientX; }
-    else {
-      const a = ptrAngle(e); d = a - lastPtr;
-      if (d > 180) d -= 360; if (d < -180) d += 360;
-      lastPtr = a;
+    if (e.pointerId !== pid) return;
+    const [cx, cy, R] = ctr(), now = performance.now();
+    if (!gmode) {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) < 7) return;
+      const rx = sx - cx, ry = sy - cy, r0 = Math.hypot(rx, ry) || 1;
+      const radial = Math.abs((dx * rx + dy * ry) / r0), tang = Math.abs((dx * ry - dy * rx) / r0);
+      const vert = Math.abs(dy) > Math.abs(dx) * 1.2;
+      if ((r0 < R * 0.38 && vert) || (vert && radial > tang * 1.6)) gmode = 'scroll';
+      else { gmode = 'turn'; dragging = true; dial.classList.add('dragging'); }
     }
-    const want = rawAngle + d, next = clampA(want), atEdge = next !== want;
-    if (atEdge && !hitEdge) { endStop(); buzz(true); }
-    hitEdge = atEdge; rawAngle = next; setValue(toValue(rawAngle));
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    if (gmode === 'scroll') {
+      window.scrollBy(0, -dy);
+      vy = 0.75 * vy + 0.25 * (dy / Math.max(1, now - lt));
+    } else {
+      // 接線方向に動いた量 ÷ 半径 ＝ 回った角度（中心の近くでも暴れない）
+      const px = e.clientX - cx, py = e.clientY - cy, r = Math.max(RAD_MIN, Math.hypot(px, py));
+      const d = (px * dy - py * dx) / (r * r) * 180 / Math.PI;
+      const want = rawAngle + d, next = clampA(want), atEdge = next !== want;
+      if (atEdge && !hitEdge) { endStop(); buzz(true); }
+      hitEdge = atEdge; rawAngle = next; setValue(toValue(rawAngle));
+    }
+    lx = e.clientX; ly = e.clientY; lt = now;
   });
-  const end = () => { if (!dragging) return; dragging = false; hitEdge = false; dial.classList.remove('dragging'); rawAngle = toAngle(value); render(); };
-  dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end);
+  function finish(e) {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    if (!gmode && e.type === 'pointerup' && performance.now() - t0 < 350) tapAt(e);
+    if (gmode === 'scroll') {
+      let v = vy * 16;
+      const step = () => { if (Math.abs(v) < 0.4) return; window.scrollBy(0, -v); v *= 0.94; fling = requestAnimationFrame(step); };
+      fling = requestAnimationFrame(step);
+    }
+    gmode = null;
+    if (!dragging) return;
+    dragging = false; hitEdge = false; dial.classList.remove('dragging'); rawAngle = toAngle(value); render();
+  }
+  dial.addEventListener('pointerup', finish); dial.addEventListener('pointercancel', finish);
+
   dial.addEventListener('wheel', (e) => { e.preventDefault(); unlockAudio(); setValue(value + (e.deltaY < 0 ? STEP : -STEP)); rawAngle = toAngle(value); }, {passive: false});
   dial.addEventListener('keydown', (e) => {
     const map = {ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP, PageUp: 1, PageDown: -1};
