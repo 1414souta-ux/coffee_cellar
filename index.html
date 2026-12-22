@@ -326,6 +326,32 @@ input[type=range].sl::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
 .ngi input{border:0;background:none;text-align:center;font:800 20px var(--num);color:var(--tx);outline:0;min-width:0;width:100%}
 
 </style>
+<style id="quick-css">
+/* いつもの一杯（1タップ記録）・いつ飲んだか・抜けた日 */
+.form [hidden]{display:none!important}
+#when{grid-template-columns:repeat(4,1fr)}
+#when button{padding:12px 2px;font-size:14px;min-height:44px}
+#when button.on{background:var(--tx);color:var(--ink)}
+.whenp{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:8px}
+.whenp .fi{min-width:0;width:100%;font-size:16px}
+.qhint{font-size:12px;color:var(--tx2);margin:0 0 9px}
+.qk .bt:disabled{opacity:.55}
+.qk .bt-g{margin-left:auto}
+.qdone{background:var(--s1);border:1px solid var(--tx);border-radius:12px;padding:14px;margin-top:12px}
+.qdone .qh{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.qdone .qh b{display:block;font-size:15px;line-height:1.4}
+.qdone .qh span{font-size:12px;color:var(--tx2)}
+.qdone button,.miss button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);font:700 13px var(--jp);padding:0 14px;cursor:pointer;flex:none}
+.qdone .qs{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:10px;border:1px solid var(--line);border-radius:10px;font:800 18px var(--num)}
+.qdone .qs button{border:0;background:none;font-size:20px;padding:0}
+.qdone .fi{width:100%;margin-top:10px;font-size:16px}
+.qdone .qsave{width:100%;margin-top:10px;background:var(--tx);color:var(--ink)}
+.miss{background:var(--s2);border-radius:12px;padding:14px;margin-top:22px}
+.miss>b{font-size:14px}
+.miss div{display:flex;align-items:center;gap:8px;margin-top:8px}
+.miss div span{flex:1;font-weight:700;font-size:14px}
+.miss button.no{background:none}
+</style>
 <style id="mo-css">
 /* ===== MOTION LAYER (demo) ===== */
 html{--sp-sw:cubic-bezier(.34,1.8,.5,1);--sp-sw-d:0.788s;--sp-press:cubic-bezier(.3,1.9,.5,1);--sp-press-d:0.716s;--sp-open:cubic-bezier(.2,1.25,.3,1);--sp-open-d:0.416s;--sp-close:cubic-bezier(.4,0,.2,1);--sp-close-d:0.332s;}
@@ -468,6 +494,12 @@ b,strong,h1,h2{font-weight:900}
  <ellipse cx="66" cy="50" rx="40" ry="5" fill="#4A2C1A"/></svg></div>
  <div class="nb" id="nbar"><i id="ndot"></i><span id="nstatus">—</span><button type="button" onclick="setupNotion()">接続設定</button></div>
  <div class="form">
+  <label class="fl">いつ飲んだ？</label>
+  <div class="seg" id="when"><button type="button" data-when="now" class="on">いま</button><button type="button" data-when="morning">今朝</button><button type="button" data-when="yest">昨日</button><button type="button" data-when="pick">日付</button></div>
+  <div class="whenp" id="when-pick" hidden><input class="fi" type="date" id="when-d" aria-label="飲んだ日"><input class="fi" type="time" id="when-t" aria-label="飲んだ時刻"></div>
+  <div id="quick" hidden><label class="fl">いつもの一杯</label><p class="qhint">押すとすぐ記録します</p><div class="btags qk" id="quick-list"></div></div>
+  <div class="qdone" id="qdone" hidden></div>
+  <div class="miss" id="miss" hidden></div>
   <label class="fl">シーン</label>
   <div class="seg" id="place" style="grid-template-columns:repeat(4,1fr);letter-spacing:.04em"><button type="button" data-place="HOME" class="on">HOME</button><button type="button" data-place="CARRY">CARRY</button><button type="button" data-place="CAFE">CAFE</button><button type="button" data-place="BUY">BUY</button></div>
   <label class="fl" id="bean-lbl">豆</label>
@@ -672,7 +704,7 @@ async function createLog(entry) {
   const props = {
     'コーヒーの名前': { title: [{ text: { content: entry.name } }] },
     'ひとことメモ': { rich_text: [{ text: { content: entry.memo || '' } }] },
-    '記録日時': { date: { start: new Date().toISOString() } }
+    '記録日時': { date: { start: entry.ts || new Date().toISOString() } }
   };
   if (entry.place) props['飲んだ場所'] = { select: { name: entry.place } };
   if (entry.grams) props['使用グラム'] = { number: entry.grams };
@@ -727,7 +759,7 @@ function go(tab) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
   window.scrollTo(0, 0);
   if (tab === 'stock') loadStock();
-  if (tab === 'log') { renderPicker(); renderLogHist(); }
+  if (tab === 'log') { setWhen('now'); closeQuickDone(); renderPicker(); renderLogHist(); loadRecent(); }
   if (tab === 'recipes') renderR();
   if (tab === 'done') loadDone();
 }
@@ -790,6 +822,7 @@ async function loadStock() {
     return;
   }
   stockData = beans;
+  renderQuick();
   const totalG = beans.reduce((s, b) => s + (b.remainGrams || 0), 0);
   document.getElementById('stock-sub').textContent = `残り ${Math.round(totalG * 10) / 10}g　${beans.length}袋`;
   if (!beans.length) {
@@ -980,7 +1013,7 @@ document.getElementById('btn-record').addEventListener('click', async () => {
   const rc = isSelf() ? window.activeRecipe : null;
   const rLine = rc ? `📖 ${rc.name}｜${rc.dripper} ${rc.dose}g 1:${Math.round(rc.ratio*10)/10} ${rc.temp}℃ 挽目${Number(rc.grind).toFixed(1)}` : '';
   const memo  = [rLine, document.getElementById('log-memo').value.trim()].filter(Boolean).join('\n');
-  const entry = { id: 'l'+Date.now(), name, memo, grams, place: selectedPlace, ts: new Date().toISOString(),
+  const entry = { id: 'l'+Date.now(), name, memo, grams, place: selectedPlace, ts: whenISO(),
     roaster: bean?.roaster||'', roastLevel: bean?.roastLevel||'', process: bean?.process||'' };
   const btn = document.getElementById('btn-record');
   btn.textContent = '保存中…'; btn.classList.add('busy');
@@ -996,13 +1029,167 @@ document.getElementById('btn-record').addEventListener('click', async () => {
   }
   // 2. Log → Notion & ローカルキャッシュ
   const ok = await createLog(entry);
-  btn.textContent = '記録する'; btn.classList.remove('busy');
+  btn.classList.remove('busy'); updateRecordLabel();
   const cache = loadLogCache(); cache.unshift(entry); saveLogCache(cache);
   document.getElementById('log-memo').value = '';
   document.getElementById('log-free').value = '';
   setActiveRecipe(null);
   showToast(ok ? 'Notionに保存しました' : 'この端末に保存しました');
-  renderLogHist(); renderPicker();
+  renderLogHist(); renderPicker(); loadRecent();
+});
+
+// ── いつ飲んだか ──
+let whenMode = 'now';
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const dayLabel = k => { const d = new Date(k + 'T12:00'); return `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`; };
+const daysAgoKey = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return dayKey(d); };
+function whenISO() {
+  const now = new Date();
+  let d = now;
+  if (whenMode === 'morning') d = new Date(dayKey(now) + 'T08:00');
+  if (whenMode === 'yest') d = new Date(daysAgoKey(1) + 'T12:00');
+  if (whenMode === 'pick') {
+    const v = document.getElementById('when-d').value;
+    if (v) d = new Date(v + 'T' + (document.getElementById('when-t').value || '12:00'));
+  }
+  return (d > now ? now : d).toISOString();   // 未来の時刻にはしない
+}
+function updateRecordLabel() {
+  document.getElementById('btn-record').textContent = whenMode === 'now' ? '記録する' : dayLabel(dayKey(whenISO())) + 'の分を記録する';
+}
+function setWhen(m, day) {
+  whenMode = m;
+  const d = document.getElementById('when-d'), t = document.getElementById('when-t');
+  d.max = dayKey(Date.now());
+  if (m === 'pick') { d.value = day || d.value || daysAgoKey(1); if (day || !t.value) t.value = '12:00'; }
+  document.getElementById('when-pick').hidden = m !== 'pick';
+  document.querySelectorAll('#when button').forEach(b => { const on = b.dataset.when === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  updateRecordLabel();
+}
+document.getElementById('when').addEventListener('click', e => { const b = e.target.closest('[data-when]'); if (b) setWhen(b.dataset.when); });
+['when-d', 'when-t'].forEach(i => document.getElementById(i).addEventListener('change', updateRecordLabel));
+
+// ── いつもの一杯（1タップ記録）──
+let recentLogs = null, quickItems = [], quickBusy = false, lastQuick = null;
+const round1 = n => Math.round(n * 10) / 10;
+const normName = s => String(s || '').replace(/[\s　]+/g, ' ').trim();
+async function loadRecent() {
+  const res = await nAPI('POST', '/v1/databases/' + LOG_DB + '/query', { sorts: [{ property: '記録日時', direction: 'descending' }], page_size: 100 });
+  if (!res) return;   // 取れないときは何も出さない（誤った「抜けた日」を見せない）
+  recentLogs = res.results.map(p => {
+    const roaster = p.properties['ロースター']?.select?.name || '';
+    return { name: p.properties['コーヒーの名前']?.title?.[0]?.plain_text || '', roaster,
+      grams: p.properties['使用グラム']?.number || null,
+      ts: p.properties['記録日時']?.date?.start || p.created_time,
+      place: normPlace(p.properties['飲んだ場所']?.select?.name || '', roaster) };
+  });
+  renderQuick(); renderMissed();
+}
+function renderQuick() {
+  const box = document.getElementById('quick');
+  if (!recentLogs) { box.hidden = true; return; }
+  const since = Date.now() - 45 * 86400000, m = new Map();
+  recentLogs.forEach(l => {   // 新しい順なので、最初に出たグラムが「前回の値」
+    if (!l.name || !l.place || new Date(l.ts) < since) return;
+    const k = l.place + '|' + normName(l.name);
+    const it = m.get(k) || { name: l.name, place: l.place, grams: null, n: 0 };
+    it.n++; if (it.grams == null) it.grams = l.grams;
+    m.set(k, it);
+  });
+  quickItems = [...m.values()].map(it => {
+    if (!isSelf(it.place)) return it;
+    const bean = stockData.find(b => b.remainGrams > 0 && normName(b.name) === normName(it.name));
+    return bean && it.grams ? { ...it, beanId: bean.id } : null;   // 在庫のない豆は出さない
+  }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 6);
+  box.hidden = !quickItems.length;
+  document.getElementById('quick-list').innerHTML = quickItems.map((it, i) => {
+    const b = it.beanId && stockData.find(x => x.id === it.beanId);
+    return `<button type="button" class="bt" data-q="${i}" ${quickBusy ? 'disabled' : ''}><span class="bt-r">${esc(it.place)}</span><span class="bt-n">${esc(it.name)}</span><span class="bt-f">${b ? `<span>${it.grams}g</span><span class="bt-g">残り${round1(b.remainGrams)}g</span>` : ''}</span></button>`;
+  }).join('');
+}
+// 豆の残量を増減してNotionへ（delta がマイナスなら使った分）
+async function shiftStock(bean, delta) {
+  const g = Math.max(0, round1((bean.remainGrams || 0) + delta));
+  const pct = bean.totalGrams ? g / bean.totalGrams : 1;
+  const status = g <= 0 ? 'DONE' : pct <= 0.2 ? 'LOW' : 'IN STOCK';
+  if (!await updateStock(bean.id, g, bean.memo, status)) return null;
+  const moved = round1(g - bean.remainGrams);
+  bean.remainGrams = g; bean.status = status;
+  return moved;
+}
+document.getElementById('quick-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-q]'); if (!b || quickBusy) return;
+  const it = quickItems[+b.dataset.q], bean = it.beanId ? stockData.find(x => x.id === it.beanId) : null;
+  const entry = { id: 'l' + Date.now(), name: it.name, memo: '', grams: bean ? it.grams : null, place: it.place, ts: whenISO(),
+    roaster: bean?.roaster || '', roastLevel: bean?.roastLevel || '', process: bean?.process || '' };
+  quickBusy = true; renderQuick();
+  const page = await createLog(entry);   // 先に記録。失敗したら在庫には触らない
+  if (page) {
+    const moved = bean ? await shiftStock(bean, -entry.grams) : 0;
+    lastQuick = { pageId: page.id, entry, bean, moved: moved || 0, grams: entry.grams };
+    const cache = loadLogCache(); cache.unshift(entry); saveLogCache(cache);
+    showToast(moved === null ? '記録しました（在庫は更新できませんでした）' : '記録しました');
+    renderQuickDone(); renderPicker(); renderLogHist(); loadRecent();
+  } else showToast('保存できませんでした。通信を確認してください');
+  quickBusy = false; renderQuick();
+});
+function closeQuickDone() { lastQuick = null; document.getElementById('qdone').hidden = true; }
+function renderQuickDone() {
+  const el = document.getElementById('qdone'), q = lastQuick;
+  el.hidden = !q; if (!q) return;
+  const d = new Date(q.entry.ts);
+  el.innerHTML = `<div class="qh"><div><span>記録しました　${dayLabel(dayKey(d))} ${d.getHours()}:${pad2(d.getMinutes())}　${esc(q.entry.place)}</span><b>${esc(q.entry.name)}</b></div><button type="button" data-qa="undo">取り消す</button></div>
+    ${q.bean ? `<div class="qs"><button type="button" data-qa="-0.5" aria-label="0.5グラム減らす">−</button><span id="q-g">${q.grams}g</span><button type="button" data-qa="0.5" aria-label="0.5グラム増やす">＋</button></div>` : ''}
+    <input class="fi" id="q-memo" placeholder="ひとことメモ（あとからでもOK）" aria-label="ひとことメモ"><button type="button" class="qsave" data-qa="save">グラム・メモを保存</button>`;
+  if (!q.bean) el.querySelector('.qsave').textContent = 'メモを保存';
+}
+document.getElementById('qdone').addEventListener('click', async e => {
+  const b = e.target.closest('[data-qa]'), q = lastQuick; if (!b || !q || q.busy) return;
+  const a = b.dataset.qa;
+  if (a !== 'undo' && a !== 'save') { q.grams = Math.min(60, Math.max(1, q.grams + +a)); document.getElementById('q-g').textContent = q.grams + 'g'; return; }
+  q.busy = true; b.disabled = true;
+  let ok, stockOk = true;
+  if (a === 'undo') {
+    ok = await nAPI('PATCH', '/v1/pages/' + q.pageId, { archived: true });
+    if (ok) {
+      if (q.bean && q.moved) stockOk = await shiftStock(q.bean, -q.moved) !== null;
+      saveLogCache(loadLogCache().filter(l => l.id !== q.entry.id));
+    }
+  } else {
+    const memo = document.getElementById('q-memo').value.trim(), props = { 'ひとことメモ': { rich_text: [{ text: { content: memo } }] } };
+    if (q.bean) props['使用グラム'] = { number: q.grams };
+    ok = await nAPI('PATCH', '/v1/pages/' + q.pageId, { properties: props });
+    if (ok) {
+      const diff = q.bean ? round1(q.entry.grams - q.grams) : 0;
+      if (diff) stockOk = await shiftStock(q.bean, diff) !== null;
+      saveLogCache(loadLogCache().map(l => l.id === q.entry.id ? { ...l, memo, grams: q.bean ? q.grams : l.grams } : l));
+    }
+  }
+  q.busy = false; b.disabled = false;
+  if (!ok) { showToast('保存できませんでした。通信を確認してください'); return; }
+  showToast((a === 'undo' ? '取り消しました' : '保存しました') + (stockOk ? '' : '（在庫は更新できませんでした）'));
+  if (lastQuick === q) closeQuickDone();
+  renderPicker(); renderQuick(); renderLogHist(); loadRecent();
+});
+
+// ── 抜けた日（直近3週間）──
+const SKIP_LK = 'bc_skip_days_v1';
+const loadSkips = () => { try { const a = JSON.parse(localStorage.getItem(SKIP_LK) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+function renderMissed() {
+  const el = document.getElementById('miss');
+  if (!recentLogs || !recentLogs.length) { el.hidden = true; return; }
+  const has = new Set([...recentLogs.map(l => dayKey(l.ts)), ...loadSkips()]);
+  const oldest = dayKey(recentLogs[recentLogs.length - 1].ts), out = [];
+  for (let n = 1; n <= 21; n++) { const k = daysAgoKey(n); if (k > oldest && !has.has(k)) out.push(k); }
+  el.hidden = !out.length;
+  el.innerHTML = `<b>記録がない日が${out.length}日あります</b>` + out.slice(0, 3).map(k => `<div><span>${dayLabel(k)}</span><button type="button" data-fill="${k}">記録する</button><button type="button" class="no" data-skip="${k}">飲んでない</button></div>`).join('');
+}
+document.getElementById('miss').addEventListener('click', e => {
+  const b = e.target.closest('[data-fill],[data-skip]'); if (!b) return;
+  if (b.dataset.fill) { setWhen('pick', b.dataset.fill); window.scrollTo({ top: 0, behavior: 'smooth' }); showToast(dayLabel(b.dataset.fill) + 'の分を記録します'); return; }
+  try { localStorage.setItem(SKIP_LK, JSON.stringify([...loadSkips(), b.dataset.skip].slice(-120))); } catch {}
+  renderMissed();
 });
 
 // ── NEW BEAN ──
