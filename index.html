@@ -505,6 +505,7 @@ b,strong,h1,h2{font-weight:900}
   <label class="fl" id="bean-lbl">豆</label>
   <div class="btags" id="bean-picker"></div>
   <input class="fi" id="log-free" placeholder="豆の名前を入力" style="margin-top:10px;display:none">
+  <div id="shop-wrap" hidden><label class="fl" for="log-shop">店</label><input class="fi" id="log-shop" list="shop-dl" placeholder="上の名前から自動で入ります" autocomplete="off"></div><datalist id="shop-dl"></datalist>
   <div id="gd-wrap"><label class="fl">使用グラム</label>
 <div class="gd" id="gd" data-mode="hot">
           <div class="gd-seg" role="radiogroup" aria-label="ホット/アイス">
@@ -709,6 +710,7 @@ async function createLog(entry) {
   if (entry.place) props['飲んだ場所'] = { select: { name: entry.place } };
   if (entry.grams) props['使用グラム'] = { number: entry.grams };
   if (entry.roaster) props['ロースター'] = { select: { name: entry.roaster } };
+  if (entry.shop) props['店'] = { select: { name: entry.shop } };
   if (entry.roastLevel) props['焙煎度'] = { select: { name: entry.roastLevel } };
   if (entry.process) props['精製方法'] = { select: { name: entry.process } };
   return nAPI('POST', '/v1/pages', { parent: { database_id: LOG_DB }, properties: props });
@@ -944,6 +946,7 @@ function renderPicker() {
   }).join('') + `<button type="button" data-sb="" class="bt free ${!selectedBeanId ? 'on' : ''}"><span class="bt-p">＋</span>フリー入力</button>`;
   const self = isSelf();
   document.getElementById('bean-picker').hidden = !self;
+  document.getElementById('shop-wrap').hidden = self;
   document.getElementById('bean-lbl').textContent = self ? '豆' : 'お店・商品';
   const fr = document.getElementById('log-free');
   fr.placeholder = self ? '豆の名前を入力' : 'お店・商品名を入力（例：○○珈琲 ラテ）';
@@ -1014,6 +1017,7 @@ document.getElementById('btn-record').addEventListener('click', async () => {
   const rLine = rc ? `📖 ${rc.name}｜${rc.dripper} ${rc.dose}g 1:${Math.round(rc.ratio*10)/10} ${rc.temp}℃ 挽目${Number(rc.grind).toFixed(1)}` : '';
   const memo  = [rLine, document.getElementById('log-memo').value.trim()].filter(Boolean).join('\n');
   const entry = { id: 'l'+Date.now(), name, memo, grams, place: selectedPlace, ts: whenISO(),
+    shop: isSelf() ? '' : cleanShop(document.getElementById('log-shop').value),
     roaster: bean?.roaster||'', roastLevel: bean?.roastLevel||'', process: bean?.process||'' };
   const btn = document.getElementById('btn-record');
   btn.textContent = '保存中…'; btn.classList.add('busy');
@@ -1032,11 +1036,32 @@ document.getElementById('btn-record').addEventListener('click', async () => {
   btn.classList.remove('busy'); updateRecordLabel();
   const cache = loadLogCache(); cache.unshift(entry); saveLogCache(cache);
   document.getElementById('log-memo').value = '';
-  document.getElementById('log-free').value = '';
+  document.getElementById('log-free').value = ''; resetShop();
   setActiveRecipe(null);
   showToast(ok ? 'Notionに保存しました' : 'この端末に保存しました');
   renderLogHist(); renderPicker(); loadRecent();
 });
+
+// ── 店（CAFE／BUY）──  名前の先頭から推定し、手で直したらそちらを優先
+const SHOP_ALIAS = { 'スタバ': 'スターバックス', 'セブン': 'セブンイレブン', 'longweekend': 'LONGWEEKEND' };
+const NOT_SHOP = /^(コロンビア|ブラジル|エチオピア|ケニア|グアテマラ|コスタリカ|エルサルバドル|ホンジュラス|ニカラグア|パナマ|ペルー|ボリビア|ルワンダ|ブルンジ|タンザニア|ウガンダ|インドネシア|マンデリン|モカ|キリマンジャロ|パプアニューギニア|ホット|アイス|ラテ|カフェラテ|ブレンド|コーヒー)/;
+const cleanShop = v => { const t = String(v || '').replace(/[,、，]/g, ' ').replace(/[\s　]+/g, ' ').trim().slice(0, 60); return SHOP_ALIAS[t] || t; };
+function shopNames() { return [...new Set((recentLogs || []).map(l => l.shop).filter(Boolean))]; }
+function guessShop(name) {
+  const n = normName(name); if (!n) return '';
+  const past = (recentLogs || []).find(l => l.shop && normName(l.name) === n); if (past) return past.shop;
+  const known = [...shopNames(), 'ジグジグ', 'セブンイレブン', 'スターバックス', ...Object.keys(SHOP_ALIAS)].sort((a, b) => b.length - a.length)
+    .find(k => n.toLowerCase().startsWith(k.toLowerCase()));
+  if (known) return SHOP_ALIAS[known] || known;
+  if (NOT_SHOP.test(n)) return '';
+  const ascii = n.match(/^([!-~]+(?: [!-~]+)*) (?=[^!-~ ])/); if (ascii) return cleanShop(ascii[1]);   // embankment coffee コスタリカ
+  const no = n.split(' ')[0].match(/^(.{2,}?)の.+/); if (no) return cleanShop(no[1]);                  // 上島珈琲のアイスコーヒー
+  return n.includes(' ') ? cleanShop(n.split(' ')[0]) : '';
+}
+let shopTouched = false;
+function resetShop() { shopTouched = false; document.getElementById('log-shop').value = ''; }
+document.getElementById('log-free').addEventListener('input', e => { if (!shopTouched) document.getElementById('log-shop').value = guessShop(e.target.value); });
+document.getElementById('log-shop').addEventListener('input', e => { shopTouched = !!e.target.value; });
 
 // ── いつ飲んだか ──
 let whenMode = 'now';
@@ -1079,11 +1104,12 @@ async function loadRecent() {
   if (!res) return;   // 取れないときは何も出さない（誤った「抜けた日」を見せない）
   recentLogs = res.results.map(p => {
     const roaster = p.properties['ロースター']?.select?.name || '';
-    return { name: p.properties['コーヒーの名前']?.title?.[0]?.plain_text || '', roaster,
+    return { name: p.properties['コーヒーの名前']?.title?.[0]?.plain_text || '', roaster, shop: p.properties['店']?.select?.name || '',
       grams: p.properties['使用グラム']?.number || null,
       ts: p.properties['記録日時']?.date?.start || p.created_time,
       place: normPlace(p.properties['飲んだ場所']?.select?.name || '', roaster) };
   });
+  document.getElementById('shop-dl').innerHTML = shopNames().map(x => `<option value="${esc(x)}">`).join('');
   renderQuick(); renderMissed();
 }
 function renderQuick() {
@@ -1121,7 +1147,7 @@ async function shiftStock(bean, delta) {
 document.getElementById('quick-list').addEventListener('click', async e => {
   const b = e.target.closest('[data-q]'); if (!b || quickBusy) return;
   const it = quickItems[+b.dataset.q], bean = it.beanId ? stockData.find(x => x.id === it.beanId) : null;
-  const entry = { id: 'l' + Date.now(), name: it.name, memo: '', grams: bean ? it.grams : null, place: it.place, ts: whenISO(),
+  const entry = { id: 'l' + Date.now(), name: it.name, memo: '', grams: bean ? it.grams : null, place: it.place, ts: whenISO(), shop: isSelf(it.place) ? '' : guessShop(it.name),
     roaster: bean?.roaster || '', roastLevel: bean?.roastLevel || '', process: bean?.process || '' };
   quickBusy = true; renderQuick();
   const page = await createLog(entry);   // 先に記録。失敗したら在庫には触らない
@@ -1141,8 +1167,8 @@ function renderQuickDone() {
   const d = new Date(q.entry.ts);
   el.innerHTML = `<div class="qh"><div><span>記録しました　${dayLabel(dayKey(d))} ${d.getHours()}:${pad2(d.getMinutes())}　${esc(q.entry.place)}</span><b>${esc(q.entry.name)}</b></div><button type="button" data-qa="undo">取り消す</button></div>
     ${q.bean ? `<div class="qs"><button type="button" data-qa="-0.5" aria-label="0.5グラム減らす">−</button><span id="q-g">${q.grams}g</span><button type="button" data-qa="0.5" aria-label="0.5グラム増やす">＋</button></div>` : ''}
-    <input class="fi" id="q-memo" placeholder="ひとことメモ（あとからでもOK）" aria-label="ひとことメモ"><button type="button" class="qsave" data-qa="save">グラム・メモを保存</button>`;
-  if (!q.bean) el.querySelector('.qsave').textContent = 'メモを保存';
+    ${q.bean ? '' : `<input class="fi" id="q-shop" list="shop-dl" placeholder="店" aria-label="店" autocomplete="off" value="${esc(q.entry.shop)}">`}<input class="fi" id="q-memo" placeholder="ひとことメモ（あとからでもOK）" aria-label="ひとことメモ"><button type="button" class="qsave" data-qa="save">グラム・メモを保存</button>`;
+  if (!q.bean) el.querySelector('.qsave').textContent = '店・メモを保存';
 }
 document.getElementById('qdone').addEventListener('click', async e => {
   const b = e.target.closest('[data-qa]'), q = lastQuick; if (!b || !q || q.busy) return;
@@ -1159,6 +1185,7 @@ document.getElementById('qdone').addEventListener('click', async e => {
   } else {
     const memo = document.getElementById('q-memo').value.trim(), props = { 'ひとことメモ': { rich_text: [{ text: { content: memo } }] } };
     if (q.bean) props['使用グラム'] = { number: q.grams };
+    else { const shop = cleanShop(document.getElementById('q-shop').value); props['店'] = { select: shop ? { name: shop } : null }; }
     ok = await nAPI('PATCH', '/v1/pages/' + q.pageId, { properties: props });
     if (ok) {
       const diff = q.bean ? round1(q.entry.grams - q.grams) : 0;
