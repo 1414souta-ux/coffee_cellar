@@ -1043,7 +1043,7 @@ document.getElementById('btn-record').addEventListener('click', async () => {
 });
 
 // ── 店（CAFE／BUY）──  名前の先頭から推定し、手で直したらそちらを優先
-const SHOP_ALIAS = { 'スタバ': 'スターバックス', 'セブン': 'セブンイレブン', 'longweekend': 'LONGWEEKEND' };
+const SHOP_ALIAS = { 'スタバ': 'スターバックス', 'セブン': 'セブンイレブン', 'longweekend': 'LONGWEEKEND', 'ファミマ': 'ファミリーマート', 'サザ': 'サザコーヒー', 'saza': 'サザコーヒー', 'onibus': 'ONIBUS', 'wood berry': 'WOODBERRY COFFEE', 'woodberry': 'WOODBERRY COFFEE', 'ルートイン': 'ホテルルートイン' };
 const NOT_SHOP = /^(コロンビア|ブラジル|エチオピア|ケニア|グアテマラ|コスタリカ|エルサルバドル|ホンジュラス|ニカラグア|パナマ|ペルー|ボリビア|ルワンダ|ブルンジ|タンザニア|ウガンダ|インドネシア|マンデリン|モカ|キリマンジャロ|パプアニューギニア|ホット|アイス|ラテ|カフェラテ|ブレンド|コーヒー)/;
 const cleanShop = v => { const t = String(v || '').replace(/[,、，]/g, ' ').replace(/[\s　]+/g, ' ').trim().slice(0, 60); return SHOP_ALIAS[t] || t; };
 function shopNames() { return [...new Set((recentLogs || []).map(l => l.shop).filter(Boolean))]; }
