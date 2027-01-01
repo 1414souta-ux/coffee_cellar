@@ -436,6 +436,11 @@ b,strong,h1,h2{font-weight:900}
 /* --- レシピ --- */
 .bar button{border-radius:10px}
 .bar{background:linear-gradient(var(--bg) 70%,transparent)}
+.sort{display:flex;align-items:center;gap:6px;padding:0 16px 14px}
+.sort[hidden]{display:none}
+.sort span{flex:none;font-size:12px;font-weight:700;color:var(--tx2);padding:0 6px 0 4px}
+.sort button{flex:1;min-height:44px;border:1px solid var(--cardbd);border-radius:10px;background:transparent;color:var(--tx2);font-size:13px;font-weight:600;padding:0;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.sort button.on{background:var(--s1);border-color:var(--hot);color:var(--hot);font-weight:800}
 .chips button{border-radius:10px}
 .stp,.prev,.gr,.fav{border-radius:14px}
 .sheet{border-radius:22px 22px 0 0}
@@ -547,7 +552,7 @@ b,strong,h1,h2{font-weight:900}
 <section class="screen" id="sc-recipes"><div class="head"><h1>Recipes</h1><p id="sub"></p><svg class="hill" viewBox="0 0 140 112" aria-hidden="true" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M98 60C126 60 126 98 104 100"/>
  <path d="M36 106 44 54H98L106 106Z" fill="#FFF8EE"/><path d="M52 54a19 10 0 0 1 38 0" fill="#C98F5A"/><circle cx="71" cy="40" r="5" fill="#2A1A12"/>
  <path d="M42 94C26 94 20 70 6 56" stroke-width="6"/><path d="M6 60v42" stroke="#F6E7D0" stroke-width="3" stroke-dasharray="2 7"/>
- <path d="M30 106H112"/></svg></div><div class="bar" id="bar"></div><div class="list" id="list"></div></section>
+ <path d="M30 106H112"/></svg></div><div class="bar" id="bar"></div><div class="sort" id="sort" role="group" aria-label="レシピの並び順"></div><div class="list" id="list"></div></section>
 
 <section class="screen" id="sc-new"><div class="head"><h1>New Bean</h1><p>在庫に新しい豆を登録します</p><svg class="hill" viewBox="0 0 140 112" aria-hidden="true" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 106 30 34 36 22H90L96 34 98 106Z" fill="#D9B48A"/><path d="M32 34H94"/>
  <circle cx="63" cy="50" r="5" fill="#FFF8EE"/><rect x="42" y="64" width="42" height="32" rx="3" fill="#FFF8EE"/><g transform="translate(63 80) rotate(-25) scale(0.9)"><ellipse rx="6" ry="8" fill="#4A2C1A" stroke="#2A1A12" stroke-width="2.22"/><path d="M0 -6c-3 3 3 9 0 12" stroke="#F6E7D0" stroke-width="1.78" fill="none"/></g>
@@ -1285,13 +1290,26 @@ function chart(r,h=120){
   ${dots.map(o=>`<circle cx="${o.x}" cy="${o.y}" r="4.5" fill="var(--bg)" stroke="var(--a)" stroke-width="2.5"/><text x="${Math.min(o.x,w-18)}" y="${o.y-11}" text-anchor="middle" fill="var(--tx)" font-size="11" font-weight="800" font-family="var(--num)">${o.g}</text>`).join('')}${ticks}</svg>`;
 }
 
+// 並び順（表示だけ。レシピのデータは並べ替えない）。標準=お気に入りが先・新しい順、グラム順=豆の量。同じグラムの中は標準の順、グラムなしは最後
+const SORT_KEY='bc_recipes_sort_v1';
+const SORTS=[['std','標準'],['asc','g 少ない順'],['desc','g 多い順']];
+let sortBy='std';
+try{const v=localStorage.getItem(SORT_KEY);if(SORTS.some(x=>x[0]===v))sortBy=v}catch(e){}
+function sortRecipes(a){
+  const std=(x,y)=>y.fav-x.fav||y.id-x.id;
+  if(sortBy==='std')return[...a].sort(std);
+  const g=r=>+r.dose>0?+r.dose:null,dir=sortBy==='asc'?1:-1;
+  return[...a].sort((x,y)=>{const p=g(x),q=g(y);if(p===null||q===null)return(p===null)-(q===null)||std(x,y);return(p-q)*dir||std(x,y)});
+}
 function renderR(){
   saveR();
   $('#sub').textContent=`${recipes.length}件　お気に入り ${recipes.filter(r=>r.fav).length}件`;
   const F=[['all','すべて'],['fav','お気に入り'],['hot','HOT'],['ice','ICE']];
   $('#bar').innerHTML=F.map(([k,l])=>`<button class="${filter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
+  $('#sort').hidden=!recipes.length;
+  $('#sort').innerHTML='<span>並び順</span>'+SORTS.map(([k,l])=>`<button class="${sortBy===k?'on':''}" data-sort="${k}" aria-pressed="${sortBy===k}">${l}</button>`).join('');
   let L=recipes.filter(r=>filter==='fav'?r.fav:filter==='hot'||filter==='ice'?r.mode===filter:true);
-  L=[...L].sort((a,b)=>b.fav-a.fav||b.id-a.id);
+  L=sortRecipes(L);
   $('#list').innerHTML=L.length?L.map(card).join(''):'<div class="empty">'+(recipes.length?'この条件のレシピはありません。':'まだレシピがありません。<br>右下の「登録」から、よく淹れるレシピを残せます。')+'</div>';
 }
 function card(r){
@@ -1313,8 +1331,9 @@ function card(r){
    </div></article>`;
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-f],[data-star],[data-toggle],[data-use],[data-edit]');if(!t)return;
+  const t=e.target.closest('[data-f],[data-sort],[data-star],[data-toggle],[data-use],[data-edit]');if(!t)return;
   if(t.dataset.f){filter=t.dataset.f;renderR()}
+  else if(t.dataset.sort){sortBy=t.dataset.sort;try{localStorage.setItem(SORT_KEY,sortBy)}catch(e){}renderR()}
   else if(t.dataset.star){const r=recipes.find(x=>x.id==t.dataset.star);r.fav=!r.fav;renderR();
     const b=document.querySelector(`[data-star="${r.id}"]`);b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),200);toast(r.fav?'お気に入りに追加しました':'お気に入りを外しました')}
   else if(t.dataset.toggle){const id=+t.dataset.toggle;openId=openId===id?null:id;renderR()}
@@ -1701,7 +1720,7 @@ loadStock();
   var SUP=window.CSS&&CSS.supports&&CSS.supports('transition-timing-function','linear(0,1)');
   var EASE_REL=SUP?'linear(0, 0.072, 0.2556, 0.4999, 0.7572, 0.9891, 1.1693, 1.2848, 1.3345, 1.3267, 1.2755, 1.1981, 1.111, 1.0286, 0.9611, 0.9145, 0.8903, 0.8869, 0.8998, 0.9236, 0.9525, 0.9813, 1.0061, 1.0244, 1.0351, 1.0385, 1.0358, 1.0288, 1.0194, 1.0095, 1.0006, 0.9936, 0.9891, 0.9871, 0.9874, 0.9893, 0.9923, 0.9957, 0.9988, 1.0015, 1.0033, 1.0042, 1.0044, 1.0039, 1)':'cubic-bezier(.3,1.9,.5,1)', REL_D=716;
   var EASE_DN='cubic-bezier(.2,.8,.2,1)', DN_D=100, HOLD=130;
-  var TABLE=[[".use", 0.92], [".bt", 0.92], [".sc", 0.97], [".fab", 0.86], [".nav button", 0.88], [".stp button", 0.82], [".quick button", 0.88], [".bigin button", 0.9], [".gd-chip", 0.88], [".gd-seg button", 0.94], [".seg button", 0.92], [".chips button", 0.88], [".mini", 0.86], [".top", 0.9], [".star", 0.8], [".ghost", 0.92], [".sh-x", 0.84], [".pacts button", 0.9], [".nb button", 0.9], [".gr .ctl button", 0.86], [".rchip button", 0.9], [".dn .a button", 0.9], [".gd-rbtn", 0.86], [".gd-rchip", 0.9], [".empty button", 0.92], [".ngi button", 0.9], [".bar button", 0.9], [".del", 0.86]];
+  var TABLE=[[".use", 0.92], [".bt", 0.92], [".sc", 0.97], [".fab", 0.86], [".nav button", 0.88], [".stp button", 0.82], [".quick button", 0.88], [".bigin button", 0.9], [".gd-chip", 0.88], [".gd-seg button", 0.94], [".seg button", 0.92], [".chips button", 0.88], [".mini", 0.86], [".top", 0.9], [".star", 0.8], [".ghost", 0.92], [".sh-x", 0.84], [".pacts button", 0.9], [".nb button", 0.9], [".gr .ctl button", 0.86], [".rchip button", 0.9], [".dn .a button", 0.9], [".gd-rbtn", 0.86], [".gd-rchip", 0.9], [".empty button", 0.92], [".ngi button", 0.9], [".bar button", 0.9], [".sort button", 0.9], [".del", 0.86]];
   var SEL=TABLE.map(function(t){return t[0]}).join(',');
   var live=new WeakMap(), pressed=[];
   function depth(el){ for(var i=0;i<TABLE.length;i++){ if(el.matches(TABLE[i][0])) return TABLE[i][1]; } return .92; }
